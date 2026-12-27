@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="아침 산책 노트" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#F7F3EB" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%235B7058'/%3E%3Ccircle cx='50' cy='46' r='18' fill='%23F7E4C3'/%3E%3Cpath d='M22 72 Q50 56 78 72' stroke='%23FAF7F2' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M32 82 Q50 72 68 82' stroke='%23D6E2D4' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%235B7058'/%3E%3Ccircle cx='50' cy='46' r='18' fill='%23F7E4C3'/%3E%3Cpath d='M22 72 Q50 56 78 72' stroke='%23FAF7F2' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M32 82 Q50 72 68 82' stroke='%23D6E2D4' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <title>아침 산책 노트</title>
+  <!-- Leaflet CSS (Free Minimal Map) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    :root {
+      --bg: #F7F3EB;
+      --surface: #FFFDF8;
+      --surface-muted: #EFE9DD;
+      --text: #3A342C;
+      --text-muted: #7C7366;
+      --border: #E2DACB;
+      --accent: #5B7058;
+      --accent-soft: #E5ECE3;
+      --accent-text: #FFFFFF;
+      --danger: #C2594A;
+      --shadow: 0 6px 20px rgba(58, 52, 44, 0.06);
+    }
+
+    [data-theme="dark"] {
+      --bg: #1A1D21;
+      --surface: #24282E;
+      --surface-muted: #2F343C;
+      --text: #EAE4D9;
+      --text-muted: #9E988E;
+      --border: #383E47;
+      --accent: #7FA07A;
+      --accent-soft: #2A352A;
+      --accent-text: #15181B;
+      --danger: #E07A6B;
+      --shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      padding-bottom: 84px;
+    }
+
+    header {
+      padding: 20px 20px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(91, 112, 88, 0.25);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .date-badge {
+      font-size: 12px;
+      color: var(--text-muted);
+      background: var(--surface-muted);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-weight: 500;
+    }
+
+    main {
+      flex: 1;
+      padding: 8px 16px 24px;
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--text);
+    }
+
+    .card-subtitle {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    /* Weather / Air Selector */
+    .mood-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .mood-btn {
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      color: var(--text);
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+
+    .mood-btn .emoji { font-size: 22px; }
+    .mood-btn .label { font-size: 12px; font-weight: 600; }
+
+    .mood-btn.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      transform: translateY(-1px);
+    }
+
+    /* Form Controls */
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 14px;
+      color: var(--text);
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    input:focus, textarea:focus { border-color: var(--accent); }
+    textarea { resize: vertical; min-height: 82px; line-height: 1.55; }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .tag-chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+
+    .tag-chip.selected {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    /* Buttons */
+    .media-actions {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .btn-secondary {
+      flex: 1;
+      background: var(--surface-muted);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      color: var(--accent-text);
+      border: none;
+      border-radius: 14px;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      box-shadow: 0 4px 12px rgba(91, 112, 88, 0.25);
+    }
+
+    .btn-small {
+      background: var(--surface-muted);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid var(--danger);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    /* Leaflet Minimal Map */
+    .leaflet-map-box {
+      width: 100%;
+      height: 260px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      background: var(--surface-muted);
+      z-index: 1;
+    }
+
+    .leaflet-map-mini {
+      width: 100%;
+      height: 150px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin-top: 8px;
+      z-index: 1;
+    }
+
+    .custom-pin-marker {
+      background: var(--accent);
+      color: #fff;
+      border: 2px solid #FFFDF8;
+      border-radius: 50%;
+      width: 24px !important;
+      height: 24px !important;
+      display: flex !important;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    .map-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .pin-labels-list {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .pin-label-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pin-badge {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .pin-label-row input {
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+
+    /* Sketchpad */
+    .sketch-wrapper { display: none; margin-top: 8px; }
+    .sketch-wrapper.open { display: block; }
+
+    #sketchCanvas {
+      width: 100%;
+      height: 220px;
+      background: #FFFDF8;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      touch-action: none;
+      cursor: crosshair;
+      display: block;
+    }
+
+    .sketch-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .color-dots { display: flex; gap: 6px; align-items: center; }
+
+    .color-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+
+    .color-dot.active { border-color: var(--accent); transform: scale(1.15); }
+
+    .preview-box { position: relative; margin-top: 10px; display: none; }
+    .preview-box.has-img { display: block; }
+
+    .preview-box img {
+      width: 100%;
+      max-height: 240px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+
+    .remove-img-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(0, 0, 0, 0.65);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      width: 26px;
+      height: 26px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    /* View Toggle */
+    .segment-control {
+      display: flex;
+      background: var(--surface-muted);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 14px;
+    }
+
+    .segment-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 8px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .segment-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    }
+
+    /* Calendar */
+    .cal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .cal-header h2 { margin: 0; font-size: 16px; font-weight: 700; }
+
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+
+    .cal-day {
+      aspect-ratio: 1 / 1;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      color: var(--text);
+    }
+    .cal-day.empty { cursor: default; }
+    .cal-day.has-entry { background: var(--accent-soft); font-weight: 700; }
+    .cal-day.selected { border-color: var(--accent); }
+
+    .cal-dot { width: 6px; height: 6px; border-radius: 50%; margin-top: 2px; }
+
+    .entry-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+    }
+
+    .entry-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .entry-memo { margin: 6px 0; font-size: 14px; white-space: pre-wrap; }
+
+    /* Gallery */
+    .gallery-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+
+    .polaroid {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 8px 12px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+    }
+
+    .polaroid img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+
+    .polaroid-map-placeholder {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 9px;
+      background: var(--accent-soft);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      gap: 4px;
+    }
+
+    .polaroid-date {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .polaroid-caption {
+      font-size: 12px;
+      margin-top: 3px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Stats */
+    .stat-summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+
+    .stat-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .stat-value { font-size: 24px; font-weight: 800; color: var(--accent); }
+    .stat-label { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 13px; }
+    .bar-track { flex: 1; height: 10px; background: var(--surface-muted); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+
+    /* Bottom Nav */
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+      z-index: 40;
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 18px;
+      font-family: inherit;
+    }
+    .nav-btn .icon { font-size: 20px; }
+    .nav-btn.active { color: var(--accent); }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 440px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 20px;
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+
+    .toast {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #2C2823;
+      color: #FFFDF8;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 120;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .empty-state { text-align: center; padding: 28px 16px; color: var(--text-muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">🌿</div>
+        <h1>아침 산책 노트</h1>
+      </div>
+      <div class="date-badge" id="todayBadge"></div>
+    </header>
+
+    <main>
+      <!-- TAB 1: HOME (LOG) -->
+      <section id="tab-home" class="tab-panel active">
+        <div class="card">
+          <div class="card-title">
+            <span>오늘 아침의 공기</span>
+            <input type="date" id="entryDate" style="width:auto; padding:5px 8px; font-size:12px;" />
+          </div>
+          <div class="mood-grid" id="moodGrid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>산책 시간 & 짧은 단상</span>
+            <div class="row" style="gap:4px;">
+              <input type="number" id="walkMinutes" min="1" max="300" value="30" style="width:62px; padding:4px 6px; font-size:12px; text-align:center;" />
+              <span class="card-subtitle">분</span>
+            </div>
+          </div>
+          <textarea id="walkMemo" placeholder="아침 산책길에 스쳐간 풍경, 생각, 떠오른 문장을 편하게 남겨보세요."></textarea>
+        </div>
+
+        <!-- Minimal Real Map (Leaflet + CartoDB Positron) -->
+        <div class="card">
+          <div class="card-title">
+            <span>나만의 산책 코스 맵</span>
+            <div class="row" style="gap:6px;">
+              <button type="button" class="btn-small" id="myLocBtn">📍 현위치</button>
+              <button type="button" class="btn-small" id="undoPinBtn">되돌리기</button>
+              <button type="button" class="btn-small" id="clearPinsBtn">초기화</button>
+            </div>
+          </div>
+          <div id="walkMap" class="leaflet-map-box"></div>
+          <div class="map-hint">
+            <span>지도를 탭해 <b>출발 → 경유지 → 도착</b> 핀을 찍어보세요.</span>
+            <span id="pinCountText">0개 지점</span>
+          </div>
+          <div class="pin-labels-list" id="pinLabelsList"></div>
+        </div>
+
+        <!-- Sketch & Photo -->
+        <div class="card">
+          <div class="card-title">
+            <span>손그림 & 사진 남기기</span>
+            <span class="card-subtitle">선택 사항</span>
+          </div>
+          <div class="media-actions">
+            <button type="button" class="btn-secondary" id="toggleSketchBtn">✏️ 직접 스케치하기</button>
+            <label class="btn-secondary" style="cursor:pointer;">
+              📷 사진 첨부
+              <input type="file" id="photoInput" accept="image/*" style="display:none;" />
+            </label>
+          </div>
+
+          <div class="sketch-wrapper" id="sketchWrapper">
+            <canvas id="sketchCanvas" width="420" height="220"></canvas>
+            <div class="sketch-toolbar">
+              <div class="color-dots" id="colorDots">
+                <button type="button" class="color-dot active" data-color="#3A342C" style="background:#3A342C;" aria-label="먹색"></button>
+                <button type="button" class="color-dot" data-color="#5B7058" style="background:#5B7058;" aria-label="풀색"></button>
+                <button type="button" class="color-dot" data-color="#C2594A" style="background:#C2594A;" aria-label="벽돌색"></button>
+                <button type="button" class="color-dot" data-color="#4A6B8A" style="background:#4A6B8A;" aria-label="하늘색"></button>
+                <button type="button" class="color-dot" data-color="#C89B3C" style="background:#C89B3C;" aria-label="노란색"></button>
+              </div>
+              <div class="row" style="gap:6px;">
+                <button type="button" class="btn-small" id="clearCanvasBtn">지우기</button>
+                <button type="button" class="btn-small" style="background:var(--accent); color:var(--accent-text); border-color:var(--accent);" id="attachSketchBtn">스케치 첨부</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="preview-box" id="previewBox">
+            <img id="previewImg" alt="첨부된 그림 또는 사진" />
+            <button type="button" class="remove-img-btn" id="removeImgBtn">×</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>산책 태그</span></div>
+          <div class="tag-list" id="tagList"></div>
+        </div>
+
+        <button type="button" class="btn-primary" id="saveEntryBtn">오늘의 산책 기록 저장</button>
+      </section>
+
+      <!-- TAB 2: ARCHIVE -->
+      <section id="tab-archive" class="tab-panel">
+        <div class="segment-control">
+          <button type="button" class="segment-btn active" id="viewCalBtn">📅 캘린더</button>
+          <button type="button" class="segment-btn" id="viewGalBtn">🖼️ 그림 갤러리</button>
+        </div>
+
+        <div id="calendarView">
+          <div class="card">
+            <div class="cal-header">
+              <button type="button" class="btn-small" id="prevMonthBtn">◀</button>
+              <h2 id="calMonthTitle">2026년 12월</h2>
+              <button type="button" class="btn-small" id="nextMonthBtn">▶</button>
+            </div>
+            <div class="cal-weekdays">
+              <div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div>
+            </div>
+            <div class="cal-grid" id="calGrid"></div>
+          </div>
+          <div id="selectedDayEntries"></div>
+        </div>
+
+        <div id="galleryView" style="display:none;">
+          <div class="gallery-grid" id="galleryGrid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: STATS & SETTINGS -->
+      <section id="tab-stats" class="tab-panel">
+        <div class="stat-summary">
+          <div class="stat-box">
+            <div class="stat-value" id="statCount">0</div>
+            <div class="stat-label">누적 산책 횟수</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-value" id="statMinutes">0분</div>
+            <div class="stat-label">누적 산책 시간</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>자주 만난 아침 공기</span></div>
+          <div id="moodStats"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>자주 쓴 산책 태그</span></div>
+          <div id="tagStats"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>화면 & 데이터 관리</span></div>
+          <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+            <span style="font-size:14px;">밤하늘 다크 모드</span>
+            <button type="button" class="btn-small" id="themeToggleBtn">켜기 / 끄기</button>
+          </div>
+          <div class="media-actions" style="margin-bottom:0;">
+            <button type="button" class="btn-secondary" id="exportBtn">💾 JSON 백업</button>
+            <label class="btn-secondary" style="cursor:pointer;">
+              📂 백업 불러오기
+              <input type="file" id="importInput" accept="application/json" style="display:none;" />
+            </label>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Nav -->
+    <nav class="bottom-nav">
+      <button type="button" class="nav-btn active" data-tab="tab-home">
+        <span class="icon">✍️</span>
+        <span>기록하기</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="tab-archive">
+        <span class="icon">🗂️</span>
+        <span>모아보기</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="tab-stats">
+        <span class="icon">📊</span>
+        <span>통계/설정</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Detail Modal -->
+  <div class="modal-overlay" id="detailModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div id="modalTitle" style="font-weight:700; font-size:16px;"></div>
+        <button type="button" class="btn-small" id="closeModalBtn">닫기</button>
+      </div>
+      <div id="modalBody"></div>
+      <div id="modalMapContainer"></div>
+      <div class="row" style="margin-top:16px; justify-content:flex-end;">
+        <button type="button" class="btn-danger" id="deleteEntryBtn">기록 삭제</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    const STORAGE_KEY = 'morning_walk_note_v5';
+    const THEME_KEY = 'morning_walk_theme';
+    // 기본 위치: 부산 반여동 / 수영강변 부근
+    const DEFAULT_CENTER = [35.2025, 129.1245];
+
+    const MOODS = [
+      { id: 'crisp', emoji: '🌤️', label: '상쾌함', color: '#6E9B76' },
+      { id: 'sunny', emoji: '☀️', label: '맑음', color: '#D4A24E' },
+      { id: 'misty', emoji: '🌫️', label: '안개·차분', color: '#8A9AA6' },
+      { id: 'breeze', emoji: '🍃', label: '선선함', color: '#5F9387' },
+      { id: 'cloudy', emoji: '☁️', label: '흐림', color: '#948B7E' },
+      { id: 'chilly', emoji: '🧣', label: '쌀쌀함', color: '#A37067' }
+    ];
+
+    const TAGS = ['#새벽공기', '#강변산책', '#스케치', '#글감', '#커피한잔', '#동네골목', '#혼자걷기', '#나무와꽃'];
+
+    function createSampleEntries() {
+      return [
+        {
+          id: 'sample-1',
+          date: '2026-12-26',
+          mood: 'crisp',
+          minutes: 35,
+          memo: '차가운 아침 공기를 마시며 수영강변 산책로를 걸었다. 물결에 비친 햇빛이 잔잔하게 부서졌다.',
+          tags: ['#새벽공기', '#강변산책', '#글감'],
+          image: null,
+          course: [
+            { lat: 35.2040, lng: 129.1230, label: '출발' },
+            { lat: 35.2005, lng: 129.1255, label: '강변 벤치' },
+            { lat: 35.1975, lng: 129.1270, label: '도착 카페' }
+          ]
+        }
+      ];
+    }
+
+    let entries = [];
+    let selectedMood = 'crisp';
+    let selectedTags = new Set();
+    let attachedImage = null;
+    let coursePins = [];
+    let currentYear = 2026;
+    let currentMonth = 11;
+    let selectedCalDate = null;
+    let activeModalId = null;
+
+    // Leaflet Map instances
+    let walkMap = null;
+    let tileLayer = null;
+    let routeLine = null;
+    let pinMarkers = [];
+    let modalMap = null;
+
+    function getTileUrl() {
+      return 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+    }
+
+    function initWalkMap() {
+      if (typeof L === 'undefined') {
+        document.getElementById('walkMap').innerHTML =
+          '<div class="empty-state">지도를 불러오려면 인터넷 연결이 필요해요.</div>';
+        return;
+      }
+      walkMap = L.map('walkMap', {
+        center: DEFAULT_CENTER,
+        zoom: 15,
+        zoomControl: true,
+        attributionControl: false
+      });
+
+      tileLayer = L.tileLayer(getTileUrl(), {
+        maxZoom: 19
+      }).addTo(walkMap);
+
+      routeLine = L.polyline([], {
+        color: '#5B7058',
+        weight: 4,
+        dashArray: '8, 6',
+        opacity: 0.9
+      }).addTo(walkMap);
+
+      walkMap.on('click', (e) => {
+        if (coursePins.length >= 10) {
+          showToast('핀은 최대 10개까지 찍을 수 있어요.');
+          return;
+        }
+        const label = coursePins.length === 0 ? '출발' : '';
+        coursePins.push({
+          lat: Number(e.latlng.lat.toFixed(6)),
+          lng: Number(e.latlng.lng.toFixed(6)),
+          label
+        });
+        renderCoursePins();
+      });
+    }
+
+    function renderCoursePins() {
+      if (!walkMap) return;
+      pinMarkers.forEach(m => walkMap.removeLayer(m));
+      pinMarkers = [];
+
+      const latlngs = [];
+      coursePins.forEach((p, idx) => {
+        latlngs.push([p.lat, p.lng]);
+        const icon = L.divIcon({
+          className: 'custom-pin-marker',
+          html: `${idx + 1}`,
+          iconSize: [24, 24],
+          iconAnchor: [12, 12]
+        });
+        const marker = L.marker([p.lat, p.lng], { icon }).addTo(walkMap);
+        pinMarkers.push(marker);
+      });
+
+      routeLine.setLatLngs(latlngs);
+      document.getElementById('pinCountText').textContent = `${coursePins.length}개 지점`;
+
+      const list = document.getElementById('pinLabelsList');
+      list.innerHTML = '';
+      coursePins.forEach((p, i) => {
+        const row = document.createElement('div');
+        row.className = 'pin-label-row';
+        const defaultName = i === 0 ? '출발 지점' : (i === coursePins.length - 1 ? '도착 지점' : `경유지 ${i}`);
+        row.innerHTML = `<div class="pin-badge">${i + 1}</div>`;
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = p.label || '';
+        input.placeholder = defaultName;
+        input.addEventListener('input', (e) => {
+          coursePins[i].label = e.target.value;
+        });
+        row.appendChild(input);
+        list.appendChild(row);
+      });
+    }
+
+    document.getElementById('undoPinBtn').addEventListener('click', () => {
+      coursePins.pop();
+      renderCoursePins();
+    });
+
+    document.getElementById('clearPinsBtn').addEventListener('click', () => {
+      coursePins = [];
+      renderCoursePins();
+    });
+
+    document.getElementById('myLocBtn').addEventListener('click', () => {
+      if (!navigator.geolocation || !walkMap) {
+        showToast('위치 정보를 사용할 수 없어요.');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          walkMap.setView([pos.coords.latitude, pos.coords.longitude], 16);
+          showToast('현재 위치로 이동했어요.');
+        },
+        () => showToast('위치 권한을 허용해 주세요.')
+      );
+    });
+
+    // Data Storage
+    function loadEntries() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          entries = JSON.parse(raw);
+        } else {
+          entries = createSampleEntries();
+          saveEntries();
+        }
+      } catch (e) {
+        entries = createSampleEntries();
+      }
+    }
+
+    function saveEntries() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    // Init Date
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    document.getElementById('entryDate').value = todayStr;
+    document.getElementById('todayBadge').textContent = `${now.getMonth() + 1}월 ${now.getDate()}일`;
+    currentYear = now.getFullYear();
+    currentMonth = now.getMonth();
+
+    // Theme
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem(THEME_KEY, theme);
+      if (tileLayer && walkMap) {
+        tileLayer.setUrl(getTileUrl());
+      }
+    }
+    applyTheme(localStorage.getItem(THEME_KEY) || 'light');
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      const curr = document.documentElement.getAttribute('data-theme');
+      applyTheme(curr === 'dark' ? 'light' : 'dark');
+    });
+
+    // Moods & Tags
+    function renderMoods() {
+      const grid = document.getElementById('moodGrid');
+      grid.innerHTML = '';
+      MOODS.forEach(m => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'mood-btn' + (selectedMood === m.id ? ' selected' : '');
+        btn.innerHTML = `<span class="emoji">${m.emoji}</span><span class="label">${m.label}</span>`;
+        btn.addEventListener('click', () => {
+          selectedMood = m.id;
+          renderMoods();
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderTags() {
+      const list = document.getElementById('tagList');
+      list.innerHTML = '';
+      TAGS.forEach(tag => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'tag-chip' + (selectedTags.has(tag) ? ' selected' : '');
+        chip.textContent = tag;
+        chip.addEventListener('click', () => {
+          if (selectedTags.has(tag)) selectedTags.delete(tag);
+          else selectedTags.add(tag);
+          renderTags();
+        });
+        list.appendChild(chip);
+      });
+    }
+
+    // Sketchpad
+    const canvas = document.getElementById('sketchCanvas');
+    const ctx = canvas.getContext('2d');
+    let drawing = false;
+    let brushColor = '#3A342C';
+
+    function resetCanvas() {
+      ctx.fillStyle = '#FFFDF8';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    resetCanvas();
+
+    document.getElementById('toggleSketchBtn').addEventListener('click', () => {
+      document.getElementById('sketchWrapper').classList.toggle('open');
+    });
+
+    document.querySelectorAll('.color-dot').forEach(dot => {
+      dot.addEventListener('click', () => {
+        document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+        dot.classList.add('active');
+        brushColor = dot.dataset.color;
+      });
+    });
+
+    function getCanvasPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: (clientX - rect.left) * (canvas.width / rect.width),
+        y: (clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+
+    function startDraw(e) {
+      e.preventDefault();
+      drawing = true;
+      const pos = getCanvasPos(e);
+      ctx.beginPath();
+      ctx.moveTo(pos.x, pos.y);
+    }
+
+    function moveDraw(e) {
+      if (!drawing) return;
+      e.preventDefault();
+      const pos = getCanvasPos(e);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.strokeStyle = brushColor;
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    }
+
+    function endDraw() { drawing = false; }
+
+    canvas.addEventListener('mousedown', startDraw);
+    canvas.addEventListener('mousemove', moveDraw);
+    window.addEventListener('mouseup', endDraw);
+    canvas.addEventListener('touchstart', startDraw, { passive: false });
+    canvas.addEventListener('touchmove', moveDraw, { passive: false });
+    window.addEventListener('touchend', endDraw);
+
+    document.getElementById('clearCanvasBtn').addEventListener('click', resetCanvas);
+
+    document.getElementById('attachSketchBtn').addEventListener('click', () => {
+      attachedImage = canvas.toDataURL('image/png');
+      document.getElementById('previewImg').src = attachedImage;
+      document.getElementById('previewBox').classList.add('has-img');
+      document.getElementById('sketchWrapper').classList.remove('open');
+      showToast('스케치가 첨부되었어요!');
+    });
+
+    document.getElementById('photoInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        attachedImage = ev.target.result;
+        document.getElementById('previewImg').src = attachedImage;
+        document.getElementById('previewBox').classList.add('has-img');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('removeImgBtn').addEventListener('click', () => {
+      attachedImage = null;
+      document.getElementById('previewBox').classList.remove('has-img');
+      document.getElementById('photoInput').value = '';
+    });
+
+    // Save Entry
+    document.getElementById('saveEntryBtn').addEventListener('click', () => {
+      const date = document.getElementById('entryDate').value || todayStr;
+      const minutes = parseInt(document.getElementById('walkMinutes').value, 10) || 0;
+      const memo = document.getElementById('walkMemo').value.trim();
+
+      const entry = {
+        id: 'walk-' + Date.now(),
+        date,
+        mood: selectedMood,
+        minutes,
+        memo,
+        tags: Array.from(selectedTags),
+        image: attachedImage,
+        course: coursePins.map(p => ({ ...p }))
+      };
+
+      entries.unshift(entry);
+      saveEntries();
+
+      document.getElementById('walkMemo').value = '';
+      selectedTags.clear();
+      attachedImage = null;
+      coursePins = [];
+      resetCanvas();
+      document.getElementById('previewBox').classList.remove('has-img');
+      document.getElementById('sketchWrapper').classList.remove('open');
+      renderTags();
+      renderCoursePins();
+
+      showToast('오늘의 산책 기록이 저장되었어요 🌿');
+    });
+
+    // Navigation Tabs
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.tab;
+        document.getElementById(target).classList.add('active');
+        if (target === 'tab-home' && walkMap) {
+          setTimeout(() => walkMap.invalidateSize(), 150);
+        } else if (target === 'tab-archive') {
+          renderCalendar();
+          renderGallery();
+        } else if (target === 'tab-stats') {
+          renderStats();
+        }
+      });
+    });
+
+    // Archive Sub-tabs
+    document.getElementById('viewCalBtn').addEventListener('click', () => {
+      document.getElementById('viewCalBtn').classList.add('active');
+      document.getElementById('viewGalBtn').classList.remove('active');
+      document.getElementById('calendarView').style.display = 'block';
+      document.getElementById('galleryView').style.display = 'none';
+    });
+
+    document.getElementById('viewGalBtn').addEventListener('click', () => {
+      document.getElementById('viewGalBtn').classList.add('active');
+      document.getElementById('viewCalBtn').classList.remove('active');
+      document.getElementById('calendarView').style.display = 'none';
+      document.getElementById('galleryView').style.display = 'block';
+      renderGallery();
+    });
+
+    document.getElementById('prevMonthBtn').addEventListener('click', () => {
+      currentMonth--;
+      if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+      renderCalendar();
+    });
+
+    document.getElementById('nextMonthBtn').addEventListener('click', () => {
+      currentMonth++;
+      if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+      renderCalendar();
+    });
+
+    function getMoodObj(id) {
+      return MOODS.find(m => m.id === id) || MOODS[0];
+    }
+
+    function renderCalendar() {
+      document.getElementById('calMonthTitle').textContent = `${currentYear}년 ${currentMonth + 1}월`;
+      const grid = document.getElementById('calGrid');
+      grid.innerHTML = '';
+
+      const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+      for (let i = 0; i < firstDay; i++) {
+        const empty = document.createElement('div');
+        empty.className = 'cal-day empty';
+        grid.appendChild(empty);
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateKey = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const dayEntries = entries.filter(e => e.date === dateKey);
+        const cell = document.createElement('div');
+        cell.className = 'cal-day' + (dayEntries.length ? ' has-entry' : '') + (selectedCalDate === dateKey ? ' selected' : '');
+        cell.innerHTML = `<span>${d}</span>`;
+        if (dayEntries.length) {
+          const m = getMoodObj(dayEntries[0].mood);
+          cell.innerHTML += `<span class="cal-dot" style="background:${m.color};"></span>`;
+        }
+        cell.addEventListener('click', () => {
+          selectedCalDate = dateKey;
+          renderCalendar();
+          renderDayEntries(dateKey);
+        });
+        grid.appendChild(cell);
+      }
+      renderDayEntries(selectedCalDate);
+    }
+
+    function renderDayEntries(dateKey) {
+      const box = document.getElementById('selectedDayEntries');
+      const list = dateKey ? entries.filter(e => e.date === dateKey) : entries.slice(0, 5);
+      if (!list.length) {
+        box.innerHTML = `<div class="empty-state">${dateKey ? dateKey + '에는 아직 기록이 없어요.' : '아직 작성된 산책 기록이 없어요.'}</div>`;
+        return;
+      }
+
+      box.innerHTML = '';
+      list.forEach(item => {
+        const m = getMoodObj(item.mood);
+        const card = document.createElement('div');
+        card.className = 'entry-card';
+        const tagsText = (item.tags || []).join(' ');
+        const hasCourse = item.course && item.course.length >= 2 && item.course[0].lat !== undefined;
+        card.innerHTML = `
+          <div class="entry-meta">
+            <span><strong>${m.emoji} ${m.label}</strong> · ${item.minutes || 0}분</span>
+            <span>${item.date}</span>
+          </div>
+          ${item.memo ? `<div class="entry-memo">${escapeHtml(item.memo)}</div>` : ''}
+          ${item.image ? `<img src="${item.image}" style="width:100%; max-height:160px; object-fit:cover; border-radius:10px; margin-top:6px; border:1px solid var(--border);" />` : ''}
+          ${hasCourse ? `<div style="font-size:11px; color:var(--accent); margin-top:6px;">📍 산책 코스 ${item.course.length}개 지점 기록됨 (눌러서 지도 보기)</div>` : ''}
+          ${tagsText ? `<div style="font-size:11px; color:var(--text-muted); margin-top:4px;">${escapeHtml(tagsText)}</div>` : ''}
+        `;
+        card.addEventListener('click', () => openDetailModal(item.id));
+        box.appendChild(card);
+      });
+    }
+
+    function renderGallery() {
+      const grid = document.getElementById('galleryGrid');
+      const visualEntries = entries.filter(e => e.image || (e.course && e.course.length >= 2));
+      if (!visualEntries.length) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">스케치나 산책 코스가 담긴 기록이 아직 없어요.</div>`;
+        return;
+      }
+      grid.innerHTML = '';
+      visualEntries.forEach(item => {
+        const m = getMoodObj(item.mood);
+        const p = document.createElement('div');
+        p.className = 'polaroid';
+        p.innerHTML = `
+          ${item.image
+            ? `<img src="${item.image}" alt="산책 스케치" />`
+            : `<div class="polaroid-map-placeholder"><span style="font-size:24px;">🗺️</span><span>산책 코스 ${item.course.length}곳</span></div>`}
+          <div class="polaroid-date"><span>${item.date}</span><span>${m.emoji}</span></div>
+          <div class="polaroid-caption">${escapeHtml(item.memo || '오늘의 산책 기록')}</div>
+        `;
+        p.addEventListener('click', () => openDetailModal(item.id));
+        grid.appendChild(p);
+      });
+    }
+
+    // Detail Modal
+    function openDetailModal(id) {
+      const item = entries.find(e => e.id === id);
+      if (!item) return;
+      activeModalId = id;
+      const m = getMoodObj(item.mood);
+      document.getElementById('modalTitle').textContent = `${item.date} · ${m.emoji} ${m.label}`;
+      const body = document.getElementById('modalBody');
+      const mapContainer = document.getElementById('modalMapContainer');
+
+      if (modalMap) {
+        modalMap.remove();
+        modalMap = null;
+      }
+      mapContainer.innerHTML = '';
+
+      const validCourse = (item.course || []).filter(p => p.lat !== undefined && p.lng !== undefined);
+      const pinsText = validCourse.map((p, i) => `${i + 1}. ${p.label || '지점 ' + (i + 1)}`).join(' → ');
+
+      body.innerHTML = `
+        <div style="font-size:13px; color:var(--text-muted); margin-bottom:10px;">산책 시간: <strong>${item.minutes || 0}분</strong></div>
+        ${item.memo ? `<p style="white-space:pre-wrap; font-size:14px; margin:0 0 12px;">${escapeHtml(item.memo)}</p>` : ''}
+        ${item.image ? `<img src="${item.image}" style="width:100%; border-radius:12px; border:1px solid var(--border); margin-bottom:12px;" />` : ''}
+        ${pinsText ? `<div style="font-size:12px; color:var(--text-muted); margin-bottom:6px;">${escapeHtml(pinsText)}</div>` : ''}
+        <div style="font-size:12px; color:var(--accent);">${escapeHtml((item.tags || []).join(' '))}</div>
+      `;
+
+      document.getElementById('detailModal').classList.add('open');
+
+      if (validCourse.length >= 1 && typeof L !== 'undefined') {
+        mapContainer.innerHTML = '<div id="modalLeafletMap" class="leaflet-map-mini"></div>';
+        setTimeout(() => {
+          modalMap = L.map('modalLeafletMap', { attributionControl: false, zoomControl: false });
+          L.tileLayer(getTileUrl(), { maxZoom: 19 }).addTo(modalMap);
+          const latlngs = validCourse.map(p => [p.lat, p.lng]);
+          if (latlngs.length >= 2) {
+            L.polyline(latlngs, { color: '#5B7058', weight: 4, dashArray: '7, 5' }).addTo(modalMap);
+          }
+          validCourse.forEach((p, idx) => {
+            const icon = L.divIcon({
+              className: 'custom-pin-marker',
+              html: `${idx + 1}`,
+              iconSize: [24, 24],
+              iconAnchor: [12, 12]
+            });
+            L.marker([p.lat, p.lng], { icon }).addTo(modalMap);
+          });
+          modalMap.fitBounds(L.latLngBounds(latlngs), { padding: [24, 24], maxZoom: 16 });
+        }, 180);
+      }
+    }
+
+    document.getElementById('closeModalBtn').addEventListener('click', () => {
+      document.getElementById('detailModal').classList.remove('open');
+      if (modalMap) { modalMap.remove(); modalMap = null; }
+    });
+
+    document.getElementById('deleteEntryBtn').addEventListener('click', () => {
+      if (!activeModalId) return;
+      entries = entries.filter(e => e.id !== activeModalId);
+      saveEntries();
+      document.getElementById('detailModal').classList.remove('open');
+      if (modalMap) { modalMap.remove(); modalMap = null; }
+      renderCalendar();
+      renderGallery();
+      showToast('기록을 삭제했어요.');
+    });
+
+    // Stats
+    function renderStats() {
+      document.getElementById('statCount').textContent = entries.length;
+      const totalMin = entries.reduce((sum, e) => sum + (e.minutes || 0), 0);
+      document.getElementById('statMinutes').textContent = `${totalMin}분`;
+
+      const moodCounts = {};
+      const tagCounts = {};
+      entries.forEach(e => {
+        moodCounts[e.mood] = (moodCounts[e.mood] || 0) + 1;
+        (e.tags || []).forEach(t => { tagCounts[t] = (tagCounts[t] || 0) + 1; });
+      });
+
+      const moodStats = document.getElementById('moodStats');
+      const topMoods = Object.entries(moodCounts).sort((a, b) => b[1] - a[1]).slice(0, 4);
+      const maxM = topMoods.length ? topMoods[0][1] : 1;
+      moodStats.innerHTML = topMoods.length
+        ? topMoods.map(([id, cnt]) => {
+            const m = getMoodObj(id);
+            const pct = Math.round((cnt / maxM) * 100);
+            return `
+              <div class="bar-row">
+                <span style="width:82px;">${m.emoji} ${m.label}</span>
+                <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:${m.color};"></div></div>
+                <span style="width:28px; text-align:right; color:var(--text-muted);">${cnt}</span>
+              </div>
+            `;
+          }).join('')
+        : '<div class="empty-state">아직 기록이 없어요.</div>';
+
+      const tagStats = document.getElementById('tagStats');
+      const topTags = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      const maxT = topTags.length ? topTags[0][1] : 1;
+      tagStats.innerHTML = topTags.length
+        ? topTags.map(([t, cnt]) => {
+            const pct = Math.round((cnt / maxT) * 100);
+            return `
+              <div class="bar-row">
+                <span style="width:82px;">${escapeHtml(t)}</span>
+                <div class="bar-track"><div class="bar-fill" style="width:${pct}%;"></div></div>
+                <span style="width:28px; text-align:right; color:var(--text-muted);">${cnt}</span>
+              </div>
+            `;
+          }).join('')
+        : '<div class="empty-state">아직 태그 기록이 없어요.</div>';
+    }
+
+    // Export / Import
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(entries, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `morning-walk-backup-${todayStr}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('백업 파일을 다운로드했어요!');
+    });
+
+    document.getElementById('importInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (Array.isArray(parsed)) {
+            entries = parsed;
+            saveEntries();
+            renderCalendar();
+            renderStats();
+            showToast('백업 데이터를 불러왔어요!');
+          }
+        } catch (err) {
+          showToast('올바른 JSON 백업 파일이 아니에요.');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // Init
+    loadEntries();
+    renderMoods();
+    renderTags();
+    initWalkMap();
+    renderCalendar();
+    renderStats();
+  </script>
+</body>
+</html>
