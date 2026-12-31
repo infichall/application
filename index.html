@@ -187,6 +187,16 @@
       transform: translateY(-1px);
     }
 
+    .mood-grid.custom-active .mood-btn {
+      opacity: 0.55;
+    }
+
+    .mood-grid.custom-active .mood-btn.selected {
+      border-color: var(--border);
+      background: var(--bg);
+      transform: none;
+    }
+
     /* Form Controls */
     .row {
       display: flex;
@@ -925,6 +935,7 @@
 
     let entries = [];
     let selectedMood = 'crisp';
+    let isCustomWeatherActive = false;
     let selectedTags = new Set();
     let attachedImage = null;
     let coursePins = [];
@@ -1111,20 +1122,36 @@
     });
 
     // Moods & Tags
+    function syncCustomWeatherUI() {
+      const input = document.getElementById('customWeather');
+      const grid = document.getElementById('moodGrid');
+      const hasText = Boolean(input && input.value.trim());
+      isCustomWeatherActive = hasText;
+      if (grid) {
+        grid.classList.toggle('custom-active', hasText);
+      }
+    }
+
     function renderMoods() {
       const grid = document.getElementById('moodGrid');
       grid.innerHTML = '';
       MOODS.forEach(m => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'mood-btn' + (selectedMood === m.id ? ' selected' : '');
+        const isSelected = !isCustomWeatherActive && selectedMood === m.id;
+        btn.className = 'mood-btn' + (isSelected ? ' selected' : '');
         btn.innerHTML = `<span class="emoji">${m.emoji}</span><span class="label">${m.label}</span>`;
         btn.addEventListener('click', () => {
           selectedMood = m.id;
+          isCustomWeatherActive = false;
+          const input = document.getElementById('customWeather');
+          if (input) input.value = '';
+          grid.classList.remove('custom-active');
           renderMoods();
         });
         grid.appendChild(btn);
       });
+      syncCustomWeatherUI();
     }
 
     function renderTags() {
@@ -1250,7 +1277,7 @@
       const entry = {
         id: 'walk-' + Date.now(),
         date,
-        mood: selectedMood,
+        mood: isCustomWeatherActive ? 'custom' : selectedMood,
         customWeather,
         minutes,
         memo,
@@ -1264,6 +1291,8 @@
 
       document.getElementById('walkMemo').value = '';
       document.getElementById('customWeather').value = '';
+      isCustomWeatherActive = false;
+      selectedMood = 'crisp';
       document.getElementById('customTagInput').value = '';
       selectedTags.clear();
       attachedImage = null;
@@ -1325,6 +1354,7 @@
     });
 
     function getMoodObj(id) {
+      if (id === 'custom') return { id: 'custom', emoji: '✍️', label: '직접 입력', color: '#5B7058' };
       return MOODS.find(m => m.id === id) || MOODS[0];
     }
 
@@ -1572,6 +1602,26 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
+    }
+
+    const customWeatherInput = document.getElementById('customWeather');
+    if (customWeatherInput) {
+      const handleCustomWeather = () => {
+        const hasText = Boolean(customWeatherInput.value.trim());
+        isCustomWeatherActive = hasText;
+        document.getElementById('moodGrid').classList.toggle('custom-active', hasText);
+        document.querySelectorAll('#moodGrid .mood-btn').forEach(btn => {
+          btn.classList.remove('selected');
+        });
+        if (!hasText && !selectedMood) {
+          selectedMood = 'crisp';
+        }
+        if (!hasText) {
+          renderMoods();
+        }
+      };
+      customWeatherInput.addEventListener('focus', handleCustomWeather);
+      customWeatherInput.addEventListener('input', handleCustomWeather);
     }
 
     // Init
