@@ -67,7 +67,7 @@
       display: flex;
       flex-direction: column;
       position: relative;
-      padding-bottom: 84px;
+      padding-bottom: calc(136px + env(safe-area-inset-bottom));
     }
 
     header {
@@ -659,7 +659,7 @@
 
     .toast {
       position: fixed;
-      bottom: 84px;
+      bottom: 92px;
       left: 50%;
       transform: translateX(-50%) translateY(20px);
       background: #2C2823;
@@ -676,6 +676,15 @@
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
     .empty-state { text-align: center; padding: 28px 16px; color: var(--text-muted); font-size: 13px; }
+    /* Hide/suppress external hosting floating badges that overlap bottom nav */
+    a[href*="netlify.com"][style*="position: fixed"],
+    a[href*="netlify.com"][style*="position:fixed"],
+    div[class*="netlify"][style*="position: fixed"],
+    div[id*="netlify"][style*="position: fixed"] {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
   </style>
 </head>
 <body>
@@ -697,6 +706,7 @@
             <input type="date" id="entryDate" style="width:auto; padding:5px 8px; font-size:12px;" />
           </div>
           <div class="mood-grid" id="moodGrid"></div>
+          <input type="text" id="customWeather" placeholder="날씨를 직접 입력해 보세요 (예: 맑지만 바람 셈, 비 온 뒤 갬)" style="margin-top:10px;" />
         </div>
 
         <div class="card">
@@ -766,8 +776,9 @@
         </div>
 
         <div class="card">
-          <div class="card-title"><span>산책 태그</span></div>
+          <div class="card-title"><span>산책 한 줄</span></div>
           <div class="tag-list" id="tagList"></div>
+          <input type="text" id="customTagInput" placeholder="직접 입력 (쉼표나 띄어쓰기로 구분, 예: #새벽빛 #따뜻한커피)" style="margin-top:10px;" />
         </div>
 
         <button type="button" class="btn-primary" id="saveEntryBtn">오늘의 산책 기록 저장</button>
@@ -819,7 +830,7 @@
         </div>
 
         <div class="card">
-          <div class="card-title"><span>자주 쓴 산책 태그</span></div>
+          <div class="card-title"><span>자주 쓴 산책 한 줄</span></div>
           <div id="tagStats"></div>
         </div>
 
@@ -877,7 +888,7 @@
   <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script>
-    const STORAGE_KEY = 'morning_walk_note_v5';
+    const STORAGE_KEY = 'morning_walk_note_v6';
     const THEME_KEY = 'morning_walk_theme';
     // 기본 위치: 부산 반여동 / 수영강변 부근
     const DEFAULT_CENTER = [35.2025, 129.1245];
@@ -1062,6 +1073,21 @@
       setTimeout(() => t.classList.remove('show'), 2200);
     }
 
+    // Suppress injected hosting badges overlapping bottom-nav
+    const hideHostingOverlay = () => {
+      document.querySelectorAll('body > *').forEach(el => {
+        if (el.classList && (el.classList.contains('app-shell') || el.classList.contains('toast') || el.classList.contains('modal-overlay'))) return;
+        const txt = (el.textContent || '').toLowerCase();
+        const style = window.getComputedStyle(el);
+        if (style.position === 'fixed' && (txt.includes('netlify') || (el.querySelector && el.querySelector('a[href*="netlify"]')))) {
+          el.style.setProperty('display', 'none', 'important');
+          el.style.setProperty('visibility', 'hidden', 'important');
+        }
+      });
+    };
+    hideHostingOverlay();
+    new MutationObserver(hideHostingOverlay).observe(document.body, { childList: true, subtree: true });
+
     // Init Date
     const now = new Date();
     const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -1214,14 +1240,21 @@
       const date = document.getElementById('entryDate').value || todayStr;
       const minutes = parseInt(document.getElementById('walkMinutes').value, 10) || 0;
       const memo = document.getElementById('walkMemo').value.trim();
+      const customWeather = document.getElementById('customWeather').value.trim();
+      const customTagRaw = document.getElementById('customTagInput').value.trim();
+      const extraTags = customTagRaw
+        ? customTagRaw.split(/[\s,]+/).filter(Boolean).map(t => t.startsWith('#') ? t : '#' + t)
+        : [];
+      const mergedTags = Array.from(new Set([...Array.from(selectedTags), ...extraTags]));
 
       const entry = {
         id: 'walk-' + Date.now(),
         date,
         mood: selectedMood,
+        customWeather,
         minutes,
         memo,
-        tags: Array.from(selectedTags),
+        tags: mergedTags,
         image: attachedImage,
         course: coursePins.map(p => ({ ...p }))
       };
@@ -1230,6 +1263,8 @@
       saveEntries();
 
       document.getElementById('walkMemo').value = '';
+      document.getElementById('customWeather').value = '';
+      document.getElementById('customTagInput').value = '';
       selectedTags.clear();
       attachedImage = null;
       coursePins = [];
@@ -1344,7 +1379,7 @@
         const hasCourse = item.course && item.course.length >= 2 && item.course[0].lat !== undefined;
         card.innerHTML = `
           <div class="entry-meta">
-            <span><strong>${m.emoji} ${m.label}</strong> · ${item.minutes || 0}분</span>
+            <span><strong>${m.emoji} ${item.customWeather ? escapeHtml(item.customWeather) : m.label}</strong> · ${item.minutes || 0}분</span>
             <span>${item.date}</span>
           </div>
           ${item.memo ? `<div class="entry-memo">${escapeHtml(item.memo)}</div>` : ''}
@@ -1387,7 +1422,8 @@
       if (!item) return;
       activeModalId = id;
       const m = getMoodObj(item.mood);
-      document.getElementById('modalTitle').textContent = `${item.date} · ${m.emoji} ${m.label}`;
+      const wLabel = item.customWeather ? item.customWeather : m.label;
+      document.getElementById('modalTitle').textContent = `${item.date} · ${m.emoji} ${wLabel}`;
       const body = document.getElementById('modalBody');
       const mapContainer = document.getElementById('modalMapContainer');
 
